@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Bank Admin Panel</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+    }
+
+    header {
+      background: #1e3a8a;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    input, select, button {
+      padding: 8px;
+      margin: 5px 0;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #2563eb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #1e3a8a;
+      color: white;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .danger:hover {
+      background: #ef4444;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .login-box {
+      max-width: 350px;
+      margin: 100px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+  </style>
+</head>
+<body>
+
+<header>🏦 Bank Admin Panel</header>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-box">
+  <h3>Admin Login</h3>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="container hidden">
+
+  <h3>Create Account</h3>
+
+  <input id="acc_no" placeholder="Account No">
+  <input id="name" placeholder="Name">
+  <input id="balance" placeholder="Balance">
+  <input id="salary" placeholder="Salary">
+  <input id="aadhaar" placeholder="Aadhaar">
+  <input id="pan" placeholder="PAN">
+  <input id="phone" placeholder="Phone">
+
+  <select id="type">
+    <option>Savings</option>
+    <option>FD</option>
+    <option>RD</option>
+  </select>
+
+  <button onclick="createAccount()">Create Account</button>
+
+  <h3>Accounts</h3>
+  <button onclick="loadAccounts()">Refresh Table</button>
+
+  <table id="accountsTable">
+    <thead>
+      <tr>
+        <th>Acc No</th>
+        <th>Name</th>
+        <th>Balance</th>
+        <th>Type</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+</div>
+
+<script>
+const API = "http://localhost:5000";
+
+/* ================= LOGIN ================= */
+
+function login() {
+  const user = document.getElementById("username").value;
+  const pass = document.getElementById("password").value;
+
+  // HARDCODED ADMIN LOGIN
+  if (user === "admin" && pass === "admin123") {
+    document.getElementById("loginPage").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    loadAccounts();
+  } else {
+    alert("Only admin can login");
+  }
+}
+
+/* ================= CREATE ================= */
+
+async function createAccount() {
+  const data = {
+    acc_no: acc_no.value,
+    name: name.value,
+    balance: parseFloat(balance.value),
+    salary: parseFloat(salary.value),
+    aadhaar: aadhaar.value,
+    pan: pan.value,
+    phone: phone.value,
+    acc_type: type.value
+  };
+
+  await fetch(`${API}/accounts`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(data)
+  });
+
+  alert("Account created");
+  loadAccounts();
+}
+
+/* ================= LOAD TABLE ================= */
+
+async function loadAccounts() {
+  const res = await fetch(`${API}/accounts`);
+  const data = await res.json();
+
+  const tbody = document.querySelector("#accountsTable tbody");
+  tbody.innerHTML = "";
+
+  data.forEach(acc => {
+    const row = `
+      <tr>
+        <td>${acc.acc_no}</td>
+        <td>${acc.name}</td>
+        <td>${acc.balance}</td>
+        <td>${acc.type}</td>
+        <td>
+          <button onclick="updateBalance('${acc.acc_no}')">Update</button>
+          <button class="danger" onclick="deleteAcc('${acc.acc_no}')">Delete</button>
+        </td>
+      </tr>
+    `;
+    tbody.innerHTML += row;
+  });
+}
+
+/* ================= UPDATE ================= */
+
+async function updateBalance(accNo) {
+  const newBalance = prompt("Enter new balance:");
+  if (!newBalance) return;
+
+  await fetch(`${API}/accounts/${accNo}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ balance: parseFloat(newBalance) })
+  });
+
+  loadAccounts();
+}
+
+/* ================= DELETE ================= */
+
+async function deleteAcc(accNo) {
+  if (!confirm("Delete account?")) return;
+
+  await fetch(`${API}/accounts/${accNo}`, {
+    method: "DELETE"
+  });
+
+  loadAccounts();
+}
+</script>
+
+</body>
+</html>
